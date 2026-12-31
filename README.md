@@ -137,3 +137,5 @@ See the upstream project's [LEGAL.md](https://github.com/KevinCrrl/evillimiter-n
 
 Behaviour and design are a port of **evillimiter-ng** by KevinCrrl and contributors, licensed
 **GPL-2.0-only**. This Android port follows the same license.
+
+See the bundled [LICENSE](LICENSE) for the full GPL-2.0-only text.
