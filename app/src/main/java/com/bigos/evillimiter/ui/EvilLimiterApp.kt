@@ -1,4 +1,4 @@
-package com.bigos.evillimitter.ui
+package com.bigos.evillimiter.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -57,9 +57,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.bigos.evillimitter.core.EngineState
-import com.bigos.evillimitter.core.EvilLimiterViewModel
-import com.bigos.evillimitter.core.NetEnv
+import com.bigos.evillimiter.core.EngineState
+import com.bigos.evillimiter.core.EvilLimiterViewModel
+import com.bigos.evillimiter.core.NetEnv
 
 private enum class Tab(val label: String) { HOSTS("Hosts"), MONITOR("Monitor"), ANALYZE("Analyze"), WATCH("Watch"), LOG("Log") }
 

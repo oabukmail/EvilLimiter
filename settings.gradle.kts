@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Evil Limitter"
+rootProject.name = "Evil Limiter"
 include(":app")
  

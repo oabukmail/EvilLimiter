@@ -1,4 +1,4 @@
-package com.bigos.evillimitter.ui.theme
+package com.bigos.evillimiter.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

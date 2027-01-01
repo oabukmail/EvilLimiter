@@ -99,10 +99,10 @@ Android, so the functionality is split across a native helper and the root shell
   (continuous man-in-the-middle poisoning) and IP **sniff** (bandwidth accounting). Because raw sockets
   need `CAP_NET_RAW`, it runs as a **root helper process launched via `su`**. The `.so` naming plus
   `android:extractNativeLibs="true"` makes the APK extract it to a real, executable path.
-- **Blocking & rate limiting** — [`core/Limiter.kt`](app/src/main/java/com/bigos/evillimitter/core/Limiter.kt)
+- **Blocking & rate limiting** — [`core/Limiter.kt`](app/src/main/java/com/bigos/evillimiter/core/Limiter.kt)
   runs `iptables` (DROP for blocking, `MARK` for shaping) and `tc` HTB classes via `su`, mirroring the
   original's nftables/tc logic.
-- **Environment resolution** — [`core/NetEnvResolver.kt`](app/src/main/java/com/bigos/evillimitter/core/NetEnvResolver.kt)
+- **Environment resolution** — [`core/NetEnvResolver.kt`](app/src/main/java/com/bigos/evillimiter/core/NetEnvResolver.kt)
   uses `ConnectivityManager`/`DhcpInfo` for addresses, reads the local MAC from sysfs via root, and
   resolves the gateway MAC with a native ARP request.
 

@@ -1,4 +1,4 @@
-package com.bigos.evillimitter.ui
+package com.bigos.evillimiter.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -47,11 +47,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.bigos.evillimitter.core.AnalyzeRow
-import com.bigos.evillimitter.core.ByteValue
-import com.bigos.evillimitter.core.EvilLimiterViewModel
-import com.bigos.evillimitter.core.Host
-import com.bigos.evillimitter.core.ScanIntensity
+import com.bigos.evillimiter.core.AnalyzeRow
+import com.bigos.evillimiter.core.ByteValue
+import com.bigos.evillimiter.core.EvilLimiterViewModel
+import com.bigos.evillimiter.core.Host
+import com.bigos.evillimiter.core.ScanIntensity
 import java.io.File
 
 /* ============================ HOSTS ============================ */
@@ -79,6 +79,12 @@ fun HostsScreen(vm: EvilLimiterViewModel) {
             }
             OutlinedButton(onClick = { showAdd = true }) { Text("Add") }
             OutlinedButton(onClick = { showExport = true }) { Text("Export") }
+            if (vm.hosts.isNotEmpty()) {
+                OutlinedButton(onClick = {
+                    if (selection.size == vm.hosts.size) selection.clear()
+                    else { selection.clear(); selection.addAll(vm.hosts) }
+                }) { Text(if (selection.size == vm.hosts.size) "Deselect all" else "Select all") }
+            }
         }
         HorizontalDivider()
 
@@ -448,23 +454,41 @@ private fun AddHostDialog(onDismiss: () -> Unit, onConfirm: (String, String?, St
     )
 }
 
+private val RATE_UNITS = listOf("kbit", "mbit", "gbit")
+
 @Composable
 private fun LimitDialog(onDismiss: () -> Unit, onConfirm: (String, Boolean, Boolean) -> Unit) {
-    var rate by remember { mutableStateOf("1mbit") }
+    var amount by remember { mutableStateOf("1") }
+    var unit by remember { mutableStateOf("mbit") }
     var up by remember { mutableStateOf(true) }
     var down by remember { mutableStateOf(true) }
+    val isValid = amount.isNotBlank() && amount.toLongOrNull() != null && amount.toLong() > 0
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Limit bandwidth") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(rate, { rate = it }, singleLine = true,
-                    label = { Text("Rate") }, placeholder = { Text("200kbit / 1mbit / 2gbit") })
+                OutlinedTextField(
+                    value = amount,
+                    onValueChange = { amount = it.filter(Char::isDigit).take(6) },
+                    singleLine = true,
+                    label = { Text("Rate") },
+                    placeholder = { Text("e.g. 200, 1, 2") },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
+                    ),
+                    isError = amount.isNotBlank() && !isValid,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RATE_UNITS.forEach { u ->
+                        FilterChip(selected = unit == u, onClick = { unit = u }, label = { Text(u) })
+                    }
+                }
                 DirectionToggles(up, { up = it }, down, { down = it })
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(rate.trim(), up, down) }) { Text("Limit") }
+            TextButton(enabled = isValid, onClick = { onConfirm("$amount$unit", up, down) }) { Text("Limit") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )

@@ -3,7 +3,7 @@
  * (packet injection, nftables/tc) maps here to a `su` process on a rooted
  * Android device.
  */
-package com.bigos.evillimitter.core
+package com.bigos.evillimiter.core
 
 import java.io.BufferedReader
 import java.io.File

@@ -6,7 +6,7 @@
  * near-universally present) for marking & blocking, plus tc HTB for the actual
  * rate limiting, all executed through root (`su`).
  */
-package com.bigos.evillimitter.core
+package com.bigos.evillimiter.core
 
 /** Sets up / tears down IP forwarding and the tc root qdisc. */
 object Engine {

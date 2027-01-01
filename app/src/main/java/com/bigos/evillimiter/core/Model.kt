@@ -4,7 +4,7 @@
  *   networking/host.py, networking/limit.py (Direction),
  *   networking/utils.py (BitRate, ByteValue).
  */
-package com.bigos.evillimitter.core
+package com.bigos.evillimiter.core
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

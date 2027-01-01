@@ -3,7 +3,7 @@
  * command handlers (menus/main_menu.py), exposed as an AndroidViewModel for a
  * Compose UI instead of a CLI.
  */
-package com.bigos.evillimitter.core
+package com.bigos.evillimiter.core
 
 import android.app.Application
 import android.util.Base64
@@ -144,7 +144,7 @@ class EvilLimiterViewModel(app: Application) : AndroidViewModel(app) {
     private fun setupServices(e: NetEnv) {
         env = e
         iprange = NetUtils.cidrRange(e.gatewayIp, NetUtils.netmaskToBits(e.netmask))
-        val sc = HostScanner(binaryPath, e)
+        val sc = HostScanner(binaryPath, e, getApplication())
         scanner = sc
         spoofer = ArpSpoofer(binaryPath, e).also { it.start() }
         monitor = BandwidthMonitor(binaryPath, e).also { it.start() }

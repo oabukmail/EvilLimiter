@@ -8,18 +8,20 @@
  * The raw-packet work is delegated to the native engine (libellcore.so),
  * driven over stdin/stdout.
  */
-package com.bigos.evillimitter.core
+package com.bigos.evillimiter.core
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import java.net.InetAddress
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 
 /** ---- Host discovery -------------------------------------------------- */
 class HostScanner(
     private val binaryPath: String,
     private val env: NetEnv,
+    private val context: Context,
 ) {
     @Volatile
     var intensity: Int = ScanIntensity.NORMAL
@@ -30,7 +32,12 @@ class HostScanner(
         else -> 3000
     }
 
-    /** Blocking scan over [ipRange]; resolves reverse-DNS names best-effort. */
+    /**
+     * Blocking scan over [ipRange]. Device names are resolved (NetBIOS / mDNS
+     * / reverse-DNS, see [HostNameResolver]) for every discovered host in
+     * parallel, so an unresponsive host's lookup timeout doesn't serialize
+     * onto the rest of the scan.
+     */
     fun scan(ipRange: List<String>): List<Host> {
         if (ipRange.isEmpty()) return emptyList()
         val found = LinkedHashMap<String, String>() // ip -> mac
@@ -54,16 +61,15 @@ class HostScanner(
         }
         proc.stop()
 
-        return found.entries.map { (ip, mac) ->
-            Host(ip, mac, reverseName(ip))
+        if (found.isEmpty()) return emptyList()
+        val nameExecutor = Executors.newFixedThreadPool(found.size.coerceIn(1, 16))
+        return try {
+            found.entries
+                .map { (ip, mac) -> nameExecutor.submit<Host> { Host(ip, mac, HostNameResolver.resolve(context, ip)) } }
+                .map { it.get() }
+        } finally {
+            nameExecutor.shutdown()
         }
-    }
-
-    private fun reverseName(ip: String): String {
-        return runCatching {
-            val n = InetAddress.getByName(ip).canonicalHostName
-            if (n == ip) "" else n
-        }.getOrDefault("")
     }
 }
 

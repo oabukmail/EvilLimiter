@@ -4,7 +4,7 @@
  * the framework APIs with root (sysfs for the local MAC, ARP for the gateway
  * MAC).  Mirrors lib/envnet.py process_arguments().
  */
-package com.bigos.evillimitter.core
+package com.bigos.evillimiter.core
 
 import android.content.Context
 import android.net.ConnectivityManager

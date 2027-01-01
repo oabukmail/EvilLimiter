@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.bigos.evillimitter"
+    namespace = "com.bigos.evillimiter"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.bigos.evillimitter"
+        applicationId = "com.bigos.evillimiter"
         minSdk = 34
         targetSdk = 37
         versionCode = 1

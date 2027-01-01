@@ -1,4 +1,4 @@
-package com.bigos.evillimitter.ui.theme
+package com.bigos.evillimiter.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -49,7 +49,7 @@ private val LightColorScheme = lightColorScheme(
 )
 
 @Composable
-fun EvilLimitterTheme(
+fun EvilLimiterTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Branded palette by default; opt into Material You dynamic color if desired.
     dynamicColor: Boolean = false,
