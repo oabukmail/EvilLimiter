@@ -15,6 +15,31 @@ object Engine {
         val cmds = listOf(
             // enable IPv4 forwarding (sysctl may be absent; write proc directly)
             "echo 1 > /proc/sys/net/ipv4/ip_forward",
+            // Android runs as a Wi-Fi client, so netd leaves the FORWARD chain
+            // defaulting to DROP. Without this, every MITM'd (spoofed) packet is
+            // dropped instead of forwarded, which silently blocks the victim's
+            // internet even when only monitoring/limiting. Allow same-interface
+            // LAN forwarding; per-host block rules are inserted ABOVE this with
+            // `-I`, so blocking still takes precedence. Delete-then-insert keeps
+            // it idempotent across re-initialization.
+            "iptables -D FORWARD -i $iface -o $iface -j ACCEPT 2>/dev/null",
+            "iptables -I FORWARD -i $iface -o $iface -j ACCEPT",
+            // THE CRITICAL FIX FOR MITM ON ANDROID: Android uses policy routing,
+            // and the default route lives only in the per-interface table
+            // ($iface). Every rule selecting that table requires `iif lo` (i.e.
+            // locally-generated traffic), so a *forwarded* packet (which arrives
+            // with `iif $iface`, fwmark 0) matches none of them, falls through
+            // to `from all unreachable`, and is dropped -- silently killing the
+            // victim's internet in BOTH directions even though ip_forward and
+            // the FORWARD chain allow it. Add a rule that sends transit traffic
+            // arriving on $iface to that interface's table (which holds both the
+            // default route and the LAN subnet route). Priority 18000 sits below
+            // local_network (20000) and the unreachable catch-all (32000), and
+            // above nothing that conflicts (lower rules are all `iif lo`).
+            // Locally-destined packets still hit the `local` table at prio 0
+            // first, so inbound connections to the phone are unaffected.
+            "ip rule del iif $iface lookup $iface priority 18000 2>/dev/null",
+            "ip rule add iif $iface lookup $iface priority 18000",
             // fresh tc root htb qdisc for rate limiting
             "tc qdisc del dev $iface root 2>/dev/null",
             "tc qdisc add dev $iface root handle 1:0 htb",
@@ -31,6 +56,8 @@ object Engine {
                 "tc qdisc del dev $iface root 2>/dev/null",
                 "iptables -t mangle -F POSTROUTING 2>/dev/null",
                 "iptables -t mangle -F PREROUTING 2>/dev/null",
+                "iptables -D FORWARD -i $iface -o $iface -j ACCEPT 2>/dev/null",
+                "ip rule del iif $iface lookup $iface priority 18000 2>/dev/null",
                 "echo 0 > /proc/sys/net/ipv4/ip_forward",
             )
         )
