@@ -8,6 +8,11 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <!-- Required to actually receive mDNS multicast replies used to resolve host names during scan. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Android 16+ "Local Network Protection": without this runtime permission,
+         sendto()/recv() to LAN-local and multicast addresses (NetBIOS, mDNS,
+         the ARP scan itself) fails with EPERM. Must also be requested and
+         granted by the user at runtime, see MainActivity. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <application
         android:allowBackup="true"

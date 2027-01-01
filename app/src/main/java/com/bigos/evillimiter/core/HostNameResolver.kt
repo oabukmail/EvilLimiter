@@ -17,6 +17,8 @@ import java.io.ByteArrayOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.MulticastSocket
 import java.net.SocketTimeoutException
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
@@ -137,24 +139,40 @@ object HostNameResolver {
         val lock = wifi?.createMulticastLock("evillimiter-mdns")?.apply { setReferenceCounted(true) }
         lock?.acquire()
         try {
-            DatagramSocket().use { sock ->
+            val group = InetAddress.getByName("224.0.0.251")
+            // Responders multicast their reply back to 224.0.0.251:5353 (no
+            // unicast-response bit is set in the query below), so the socket
+            // must actually be bound to port 5353 and joined to that group,
+            // not just a throwaway ephemeral-port socket sending into it.
+            // reuseAddress lets every concurrent per-host lookup share the
+            // port, which all multicast receivers on one device must do.
+            val sock = MulticastSocket(null)
+            try {
+                sock.reuseAddress = true
+                sock.bind(InetSocketAddress(5353))
                 sock.soTimeout = 200
-                val query = buildMdnsPtrQuery(reverseName)
-                val group = InetAddress.getByName("224.0.0.251")
-                sock.send(DatagramPacket(query, query.size, group, 5353))
-                val deadline = System.currentTimeMillis() + 600
-                while (System.currentTimeMillis() < deadline) {
-                    val buf = ByteArray(2048)
-                    val packet = DatagramPacket(buf, buf.size)
-                    try {
-                        sock.receive(packet)
-                    } catch (e: SocketTimeoutException) {
-                        break
+                sock.joinGroup(group)
+                try {
+                    val query = buildMdnsPtrQuery(reverseName)
+                    sock.send(DatagramPacket(query, query.size, group, 5353))
+                    val deadline = System.currentTimeMillis() + 600
+                    while (System.currentTimeMillis() < deadline) {
+                        val buf = ByteArray(2048)
+                        val packet = DatagramPacket(buf, buf.size)
+                        try {
+                            sock.receive(packet)
+                        } catch (e: SocketTimeoutException) {
+                            break
+                        }
+                        val name = parseMdnsPtrResponse(buf, packet.length, reverseName)
+                        if (!name.isNullOrBlank()) return name
                     }
-                    val name = parseMdnsPtrResponse(buf, packet.length)
-                    if (!name.isNullOrBlank()) return name
+                    return null
+                } finally {
+                    runCatching { sock.leaveGroup(group) }
                 }
-                return null
+            } finally {
+                sock.close()
             }
         } finally {
             lock?.release()
@@ -180,7 +198,17 @@ object HostNameResolver {
         return out.toByteArray()
     }
 
-    private fun parseMdnsPtrResponse(buf: ByteArray, len: Int): String? {
+    /**
+     * Parses an mDNS response, returning the PTR target only if the answer's
+     * own name matches [expectedName] (the reverse-IP name we queried for).
+     *
+     * All concurrent per-host lookups share one socket bound to 224.0.0.251:
+     * 5353 (multicast replies can only be received by joining that group/
+     * port, and every socket joined to it on the device sees every reply,
+     * not just the one it asked for), so without this check any host's
+     * response would satisfy every other host's lookup racing against it.
+     */
+    private fun parseMdnsPtrResponse(buf: ByteArray, len: Int, expectedName: String): String? {
         if (len < 12) return null
         val qdcount = u16(buf, 4)
         val ancount = u16(buf, 6)
@@ -189,13 +217,14 @@ object HostNameResolver {
         repeat(qdcount) { offset = readDnsName(buf, offset).second + 4 }
         repeat(ancount) {
             if (offset >= len) return null
-            offset = readDnsName(buf, offset).second
+            val (answerName, nameEnd) = readDnsName(buf, offset)
+            offset = nameEnd
             if (offset + 10 > len) return null
             val type = u16(buf, offset)
             offset += 2 + 2 + 4 // type + class + ttl
             val rdlength = u16(buf, offset)
             offset += 2
-            if (type == 12 && offset + rdlength <= len) { // PTR
+            if (type == 12 && offset + rdlength <= len && answerName.equals(expectedName, ignoreCase = true)) { // PTR
                 val target = readDnsName(buf, offset).first
                 val clean = target.removeSuffix(".local").removeSuffix(".")
                 if (clean.isNotBlank()) return clean
